@@ -12,14 +12,31 @@
 #include "sys.h"
 #include "rckeys.h"
 #include "emu.h"
+#include "palette.h"
 #include "exports.h"
 #include "loader.h"
 #include "io.h"
+#include "hw.h"
+
+#ifdef PICO
+#include <stdbool.h>
+#include <stdint.h>
+void run_game_menu();
+void sdlog_init(void);
+void sdlog_write(const char *line);
+bool sdrom_preload_to_flash(void);
+/* Switch display from menu mode to game mode (sesquialteral, correct window).
+ * Must be called AFTER sdrom_preload_to_flash() so flash writes don't kill
+ * the DMA IRQ chain that sesquialteral mode depends on.                     */
+void vid_game_start(void);
+uint16_t *get_emu_framebuffer(void);
+#endif
 
 #include "Version"
 
 #ifdef PICO
 #include "hardware/vreg.h"
+#include "hardware/clocks.h"
 #include "pico/binary_info.h"
 #include "pico/stdlib.h"
 #endif
@@ -219,49 +236,119 @@ static char *base(char *s)
 }
 
 #ifdef PICO
-#ifndef OVERCLOCK_250
-#define OVERCLOCK_250 1
-#endif
+/* Dynamic clock: 125 MHz for menu/GB, 250 MHz for GBC. Voltage is set once
+ * at startup to 1.20 V which is safe for both speeds.                       */
 #endif
 
 // Pico version
 int main()
 {
-	int i;
-	char *s = 0;
+    int i;
+    char *s = 0;
 
 #ifdef PICO
-	#if OVERCLOCK_250
-	// Apply a modest overvolt, default is 1.10v.
-	// this is required for a stable 250MHz on some RP2040s
-	vreg_set_voltage(VREG_VOLTAGE_1_20);
-	sleep_ms(10);
-	set_sys_clock_khz(250000, 0);
-	#endif
+    vreg_set_voltage(VREG_VOLTAGE_1_20);
+    sleep_ms(10);
+    set_sys_clock_khz(250000, true);
     stdio_init_all();
+    sleep_ms(2000);
+    printf("[DEBUG] stdio_init_all done\n");
+    
+    // Принудительно включаем подсветку (на всякий случай)
+    gpio_init(7);
+    gpio_set_dir(7, GPIO_OUT);
+    gpio_put(7, 1);
+    printf("[DEBUG] backlight on\n");
 #endif
 
-	vid_preinit();
+    printf("[DEBUG] before vid_preinit\n");
+    vid_preinit();
+    printf("[DEBUG] vid_preinit done\n");
+    init_exports();
 
-	init_exports();
+    s = "./";
+    sys_sanitize(s);
+    sys_initpath(s);
 
-	s = "./";
-	sys_sanitize(s);
-	sys_initpath(s);
+    for (i = 0; defaultconfig[i]; i++)
+        rc_command(defaultconfig[i]);
 
-	for (i = 0; defaultconfig[i]; i++)
-		rc_command(defaultconfig[i]);
+    atexit(shutdown);
+    catch_signals();
 
-	atexit(shutdown);
-	catch_signals();
+#ifdef PICO
+    printf("[DEBUG] before vid_init\n");
+    vid_init();              // ← СНАЧАЛА инициализируем дисплей
+    printf("[DEBUG] vid_init done\n");
+    
+    play_startup_sound();
+    printf("[DEBUG] startup sound played\n");
+    
+    pcm_init();
+    printf("[DEBUG] pcm_init done\n");
+    
+    printf("[DEBUG] before run_game_menu\n");
+    run_game_menu();         // ← ПОТОМ показываем меню
+    printf("[DEBUG] run_game_menu returned\n");
+    sdlog_init();  /* open perf.log NOW — SD already mounted by menu */
+    sdlog_write("[BOOT] run_game_menu done\r\n");
+#endif
 
-	vid_init();
-	pcm_init();
-	loader_init();
-	
-	emu_reset();
-	emu_run();
+    loader_init();           // sdrom_select() внутри → s_fil_open=true
+    printf("[MAIN] loader_init done\n");
+    sdlog_write("[BOOT] loader_init done\r\n");
+    emu_reset();
+    printf("[MAIN] emu_reset done\n");
+    sdlog_write("[BOOT] emu_reset done\r\n");
+    gb_set_palette(current_gb_palette);
 
-	/* never reached */
-	return 0;
+    #ifdef PICO
+    printf("[MAIN] before sdrom_preload_to_flash\n");
+    sdlog_write("[BOOT] before sdrom_preload_to_flash\r\n");
+    sdrom_preload_to_flash(); // файл уже открыт → теперь работает!
+    printf("[MAIN] sdrom_preload_to_flash done\n");
+    sdlog_write("[BOOT] sdrom_preload_to_flash done\r\n");
+    printf("[MAIN] before vid_game_start\n");
+    sdlog_write("[BOOT] before vid_game_start\r\n");
+    /* Fill game framebuffer red so a brief red flash confirms the
+     * display actually switches from menu content to game content.  */
+    { uint16_t *fb = get_emu_framebuffer();
+      for (int _i = 0; _i < 160 * 144; _i++) fb[_i] = 0xF800; }
+    vid_game_start();         // enable sesquialteral game mode AFTER flash writes
+    printf("[MAIN] vid_game_start done, entering emu_run\n");
+    sdlog_write("[BOOT] vid_game_start done, entering emu_run\r\n");
+    sdlog_init();  /* idempotent no-op — log already open */
+
+    while(1) {
+        emu_run();
+        printf("[MAIN] emu_run returned (menu request)\n");
+        sdlog_write("[LOOP] emu_run returned\r\n");
+        run_game_menu();
+        loader_unload();          // free previous ROM's SRAM allocation
+        loader_init();            // открывает новый файл
+        printf("[MAIN] loader_init done (loop)\n");
+        sdlog_write("[LOOP] loader_init done\r\n");
+        emu_reset();
+        printf("[MAIN] emu_reset done (loop)\n");
+        sdlog_write("[LOOP] emu_reset done\r\n");
+        gb_set_palette(current_gb_palette);
+        printf("[MAIN] before sdrom_preload_to_flash (loop)\n");
+        sdlog_write("[LOOP] before sdrom_preload_to_flash\r\n");
+        sdrom_preload_to_flash(); // копируем новую ROM в flash
+        printf("[MAIN] sdrom_preload_to_flash done (loop)\n");
+        sdlog_write("[LOOP] sdrom_preload_to_flash done\r\n");
+        printf("[MAIN] before vid_game_start (loop)\n");
+        sdlog_write("[LOOP] before vid_game_start\r\n");
+        { uint16_t *fb = get_emu_framebuffer();
+          for (int _i = 0; _i < 160 * 144; _i++) fb[_i] = 0xF800; }
+        vid_game_start();         // enable sesquialteral game mode AFTER flash writes
+        printf("[MAIN] vid_game_start done, entering emu_run (loop)\n");
+        sdlog_write("[LOOP] vid_game_start done, entering emu_run\r\n");
+        sdlog_init();  /* idempotent no-op */
+    }
+    #else
+    emu_run();
+    #endif
+
+    return 0;
 }

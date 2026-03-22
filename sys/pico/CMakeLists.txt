@@ -20,6 +20,7 @@ target_sources(PicoRail INTERFACE
     # ${CMAKE_CURRENT_LIST_DIR}/main.cpp
     # ${CMAKE_CURRENT_LIST_DIR}/storage.cpp
     ${CMAKE_CURRENT_LIST_DIR}/st7789.cpp
+    # ${CMAKE_CURRENT_LIST_DIR}/audio.c
     # ${CMAKE_CURRENT_LIST_DIR}/usb.cpp
     # ${CMAKE_CURRENT_LIST_DIR}/usb_descriptors.c
 )

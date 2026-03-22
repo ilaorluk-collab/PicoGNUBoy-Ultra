@@ -1,4 +1,7 @@
 #include <string.h>
+#include <stdio.h>
+
+#include <stdint.h>
 
 #include "refresh.h"
 // #include "palette.h"
@@ -57,6 +60,32 @@ static int sprsort = 1;
 static int sprdebug;
 
 static int dmg_pal[4][4] = {GB_SDL2GNUBOY_PALETTE, GB_SDL2GNUBOY_PALETTE, GB_SDL2GNUBOY_PALETTE, GB_SDL2GNUBOY_PALETTE };
+
+static uint16_t convert_to_bbggrr(uint16_t rgb565) {
+	uint16_t r5 = (rgb565 >> 11) & 0x1F;
+	uint16_t g6 = (rgb565 >> 5) & 0x3F;
+	uint16_t b5 = rgb565 & 0x1F;
+	uint32_t bgr = (b5 << 19) | (g6 << 10) | (r5 << 3);
+	return (uint16_t)(bgr & 0xFFFF);
+}
+
+void lcd_set_dmg_palette(uint16_t colors[4]) {
+	for(int i = 0; i < 4; i++) {
+		uint16_t b5 = (colors[i] >> 11) & 0x1F;
+		uint16_t g6 = (colors[i] >> 5) & 0x3F;
+		uint16_t r5 = colors[i] & 0x1F;
+		
+		uint8_t r8 = (r5 << 3) | (r5 >> 2);
+		uint8_t g8 = (g6 << 2) | (g6 >> 4);
+		uint8_t b8 = (b5 << 3) | (b5 >> 2);
+		
+		uint32_t rgb24 = b8 | (g8 << 8) | (r8 << 16);
+		dmg_pal[0][i] = rgb24;
+		dmg_pal[1][i] = rgb24;
+		dmg_pal[2][i] = rgb24;
+		dmg_pal[3][i] = rgb24;
+	}
+}
 
 static int usefilter, filterdmg;
 static int filter[3][4] = {
@@ -839,15 +868,13 @@ void pal_write_dmg(int i, int mapnum, byte d)
 
 	if (hw.cgb) return;
 
-	/* if (mapnum >= 2) d = 0xe4; */
 	for (j = 0; j < 8; j += 2)
 	{
 		c = cmap[(d >> j) & 3];
-		r = (c & 0xf8) >> 3;
-		g = (c & 0xf800) >> 6;
-		b = (c & 0xf80000) >> 9;
-		c = r|g|b;
-		/* FIXME - handle directly without faking cgb */
+		r = (c >> 16) & 0xFF;
+		g = (c >> 8) & 0xFF;
+		b = c & 0xFF;
+		c = (r >> 3) | ((g >> 3) << 5) | ((b >> 3) << 10);
 		pal_write(i+j, c & 0xff);
 		pal_write(i+j+1, c >> 8);
 	}

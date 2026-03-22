@@ -4,6 +4,7 @@
 #define __LCD_H__
 
 #include "defs.h"
+#include <stdint.h>
 
 struct vissprite
 {
@@ -66,8 +67,15 @@ void pal_write(int i, byte b);
 void pal_write_dmg(int i, int mapnum, byte d);
 void vram_write(int a, byte b);
 void vram_dirty();
-void pal_dirty();
 void lcd_reset();
+#ifdef __cplusplus
+extern "C" {
+#endif
+void lcd_set_dmg_palette(uint16_t colors[4]);
+void pal_dirty(void);
+#ifdef __cplusplus
+}
+#endif
 
 
 

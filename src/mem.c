@@ -8,6 +8,16 @@
 #include "mem.h"
 #include "rtc.h"
 #include "lcd.h"
+
+/* When building for the Pico, bank access is routed through pico_get_rom_bank()
+ * which transparently handles both embedded (flash) ROMs and SD-card ROMs with
+ * an LRU bank cache.  The function is implemented in sys/pico/sdrom.c.        */
+#ifdef PICO
+extern byte *pico_get_rom_bank(int bank_num);
+#  define ROM_BANK(n) pico_get_rom_bank(n)
+#else
+#  define ROM_BANK(n) rom.bank[n]
+#endif
 #include "lcdc.h"
 #include "sound.h"
 #include "io.h"
@@ -44,17 +54,21 @@ void mem_updatemap()
 	mbc.rombank &= (mbc.romsize - 1);
 	mbc.rambank &= (mbc.ramsize - 1);
 	map = mbc.rmap;
+	/* Cache bank pointers once to avoid repeated pico_get_rom_bank() calls */
+	byte *b0  = ROM_BANK(0);
+	byte *brk = (mbc.rombank < mbc.romsize) ? ROM_BANK(mbc.rombank) : NULL;
+
 	/* don't unmap bootrom unless RI_BOOT was locked */
-	if (REG(RI_BOOT) & 1) map[0x0] = rom.bank[0];
-	map[0x1] = rom.bank[0];
-	map[0x2] = rom.bank[0];
-	map[0x3] = rom.bank[0];
-	if (mbc.rombank < mbc.romsize)
+	if (REG(RI_BOOT) & 1) map[0x0] = b0;
+	map[0x1] = b0;
+	map[0x2] = b0;
+	map[0x3] = b0;
+	if (brk)
 	{
-		map[0x4] = rom.bank[mbc.rombank] - 0x4000;
-		map[0x5] = rom.bank[mbc.rombank] - 0x4000;
-		map[0x6] = rom.bank[mbc.rombank] - 0x4000;
-		map[0x7] = rom.bank[mbc.rombank] - 0x4000;
+		map[0x4] = brk - 0x4000;
+		map[0x5] = brk - 0x4000;
+		map[0x6] = brk - 0x4000;
+		map[0x7] = brk - 0x4000;
 	}
 	else map[0x4] = map[0x5] = map[0x6] = map[0x7] = NULL;
 	if (0 && (R_STAT & 0x03) == 0x03)
@@ -541,10 +555,10 @@ byte mem_read(int a)
 	{
 	case 0x0:
 	case 0x2:
-		return rom.bank[0][a];
+		return ROM_BANK(0)[a];
 	case 0x4:
 	case 0x6:
-		return rom.bank[mbc.rombank][a & 0x3FFF];
+		return ROM_BANK(mbc.rombank)[a & 0x3FFF];
 	case 0x8:
 		/* if ((R_STAT & 0x03) == 0x03) return 0xFF; */
 		return lcd.vbank[R_VBK&1][a & 0x1FFF];

@@ -1,279 +1,277 @@
-# GNUBoy SDL2 Port
+GNUBoy SDL2 Port
+Порт GNUBoy для RP2040 (включая Raspberry Pi Pico). Разрабатывался для Waveshare 1.3inch LCD,
+но может быть портирован на любое устройство на базе Pi Pico (или просто микроконтроллера RP2040). Например, PicoSystem!
 
-Port of GNUBoy for RP2040 (incl. Raspberry Pi Pico). It was developed for [Waveshare 1.3inch LCD](https://www.waveshare.com/pico-lcd-1.3.htm),
-but can be ported to any device built around Pi Pico (or just RP2040 microcontroller). [PicoSystem](https://github.com/pimoroni/picosystem) for example!
+Обзор
+Мультиплатформенный эмулятор Game Boy (Color). Свободное программное обеспечение.
 
-# Overview 
+GNUBoy — старая, крутая программа. Этот форк фокусируется на мультиплатформенном порте с SDL 2. Надеюсь, этот код будет полезен кому-то в будущем
+или тем, кто интересуется C, SDL, микроконтроллерами или разработкой эмуляторов.
 
-A Multiplatform Game Boy (Color) Emulator. Free Software.
+Минимальные требования для вашего RP2040 устройства:
 
-GNUBoy is a cool, old piece of software. This fork focuses on a multiplatform SDL 2 port. Hopefully this codebase can be helpful to someone in the future
-or someone interested in learning about C, SDL, microcontrollers or emulator development.
+Менее 500КБ флеш-памяти для маленьких ROM, например Petris, который идет в комплекте с кодом. Размер флеша = размер ROM + ~500КБ
 
-Minimal requirements for you RP2040 device:
-- Less then 500KB of flash for small roms, like [Petris](https://github.com/bbbbbr/Petris), which provided with the code. Size of flash = size of rom + ~500KB
-- 160x144 screen, supports x1.5 scaling, so fits "perfectly"* on 240x240 screens as 240x216.
-- 8 buttons – 4 for D-pad, A, B, Start and Select.
+Экран 160x144, поддерживает масштабирование x1.5, поэтому "идеально"* вписывается в экраны 240x240 как 240x216.
 
-*_Non-integer scaling is always not the best way to display retro games, you can read [here](https://emulation.gametechwiki.com/index.php/Scaling) why._
+8 кнопок – 4 для D-pad, A, B, Start и Select.
 
-Fork or contribute! Based on GNUBoy and licensed under GNU GPLv2
+*Некратное масштабирование — не лучший способ отображения ретро-игр, можно почитать здесь почему.
 
+Форкайте или вносите вклад! Основано на GNUBoy и лицензировано под GNU GPLv2
+
+<div align="center"> <img alt="Blue" src="./docs/img/Petris_on_Pico.jpg"> </div>
+Релизы
+Последние упакованные релизы доступны в соответствующем workflow. Пока только для RP2040. Сейчас сборки предоставляются только для Waveshare 1.3inch LCD, но я планирую добавить поддержку других платформ, особенно когда (если) разберусь со сборками независимыми от ROM.
+
+Скачать версионные релизы: (https://github.com/Pardok/RP2040-GNUBoy/releases)
+
+Сборки: (https://github.com/Pardok/RP2040-GNUBoy/actions)
+
+Примечание Сборки предоставляются только для RP2040 для каждого коммита
+
+Примечание Стабильность этих сборок может варьироваться
+
+Предварительно скомпилированные бинарники RP2040-GNUboy будут прилагаться к каждому релизу. Исходный код также предоставляется на странице релиза, и бинарники можно собрать из исходников или из этого репозитория.
+
+Для самой свежей версии RP2040-GNUBoy — собирайте ветку master. Некоторые стабильные версии также имеют ветки для сборки при необходимости. В остальном смотрите вкладку релизов для бинарников Windows или собирайте "по-юниксному" для *nix / BSD / OSX / RP2040.
+
+Скриншоты
 <div align="center">
-    <img alt="Blue" src="./docs/img/Petris_on_Pico.jpg">
+GB	GBC
+<img alt="Dr Mario" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/drmario.PNG">	<img alt="Lemmings" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/lemmings.PNG">
+<img alt="Super Mario Land" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/supermarioland.PNG">	<img alt="Pokemon Yellow" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/pkmnyellow.PNG">
+<img alt="Tetris" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/tetris.PNG">	<img alt="Pokemon Crystal" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/pkmncrystal.PNG">
 </div>
+Производительность
+Есть некоторые хаки, портированные из реализации gnuboy от Super Go Play. В основном удаление patpix для освобождения RAM ценой производительности CPU (которой у Pi Pico предостаточно).
 
-# Releases
+Точность
+Порт RP2040 не тестировался, эта часть будет обновлена в будущем.
 
-The latest packaged releases are available under the associated workflow. This currently is only for RP2040. For now builds are only provided for [Waveshare 1.3inch LCD](https://www.waveshare.com/pico-lcd-1.3.htm), but I aim to deliver to more platformss, especially when (if) I figure out rom-independent builds.
+Ряд исправлений багов CPU были портированы отсюда
 
-Download Versioned Releases: (https://github.com/Pardok/RP2040-GNUBoy/releases)
+Эмулятор сейчас не проходит только одну инструкцию CPU в тестовом ROM blarggs (Windows-экзешник, запущенный в wine на Linux):
 
-Builds: (https://github.com/Pardok/RP2040-GNUBoy/actions) <br>
-*Note* Builds only provided for RP2040 for each commit <br>
-*Note* The stability of these builds may vary <br>
+<div align="center"> <img src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/blargg.PNG"> </div>
+Статус
+RP2040-GNUBoy сейчас в активной разработке. Смотрите ветку master для самой свежей версии RP2040-GNUBoy.
 
-RP2040-GNUboy pre-compiled binaries will be provided with each release. The source is also provided on the release page and the binaries can be built from the source or from this repository.
+Сделано
+Добавлена поддержка RP2040, включая, но не ограничиваясь:
 
-For bleeding edge RP2040-GNUBoy - build the master branch. Some stable versions also have branches to build from if need be. Otherwise check the release tab for Windows binaries or build it "the unix way" for *nix / BSD / OSX / RP2040.
+Видеовыход, включая масштабатор 1.5x
 
-# Screenshots
+Ввод с GPIO
 
-<div align="center">
+Системные штуки
 
-|  GB | GBC  |
-|---|---|
-| <img alt="Dr Mario" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/drmario.PNG"> | <img alt="Lemmings" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/lemmings.PNG"> |
-|<img alt="Super Mario :amd" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/supermarioland.PNG">|<img alt="Pokemon Yellow" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/pkmnyellow.PNG">| 
-|   <img alt="Tetris" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/tetris.PNG">|<img alt="Pokemom Crystal" src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/pkmncrystal.PNG">|
+Аудиовыход через PWM пищалку — стартовый джингл + регулировка громкости в игре
 
-</div>
+Внутриигровое меню — выбор игры, яркость, палитра и настройки громкости
 
-# Performance
+Поддержка палитр GB — 4 выбираемые палитры для классических Game Boy игр
 
-There's some hacks ported from [Super Go Play](https://github.com/mattkj/super-go-play/) implementation of [gnuboy](https://github.com/mattkj/super-go-play/tree/master/gnuboy-go/components/gnuboy). Mainly patpix removal to free up some RAM at the cost of CPU performance (which Pi Pico has plenty of).
+Поддержка нескольких игр — несколько ROM могут быть встроены и выбраны при загрузке
 
-## Accuracy
+Todo
+Добавить файловую систему для поддержки сохранений и состояний сохранения
 
-RP2040 port haven't been tested, this part will be updated in the future.
+Исправить проблемы, если игры не загружаются даже с поддержкой сохранений
 
-A number of cpu buxfixes were ported from [here](https://github.com/mattkj/super-go-play/tree/master/gnuboy-go/components/gnuboy)
+Сделать проект собираемым для всех систем (Linux, Windows, Mac) с помощью CMake.
 
-The emulator currently fails only one CPU instruction via blarggs test rom (Windows executable running in wine on Linux):
-<div align="center">
-    <img src="https://github.com/AlexOberhofer/SDL2-GNUBoy/raw/master/docs/img/blargg.PNG">
-</div>
+Возможно:
 
-# Status
+Поддержка экранов ILI9341
 
-RP2040-GNUBoy currently is in active development. See the master branch for bleeding edge RP2040-GNUBoy.
+Поддержка SD-карты (сохранения)
 
-## Done
+Хорошо бы:
 
-Added support for RP2040, including, but not limited to:
-- Video output, including 1.5x scaler
-- Inputs from GPIO
-- System-specific things
+Сделать слой экрана (video.cpp) более абстрактным для упрощения поддержки других экранов
 
+Загрузка игр с SD-карты (или флеша, если его достаточно)
 
-## Todo
+Какая-нибудь хакерская обрезка или сжатие ROM
 
-- Add filesystem to support saves and savestates
-- Fix issues if games won't load even with save support
-- Some simple UI to save/load, change scale, brightness, show FPS, etc.
-- Make project buildable for all systems (Linux, Windows, Mac) using CMake.
+Настройка
+Сейчас конфигурация не работает, но с поддержкой файловой системы это может измениться.
 
-Maybe:
-- Audio support for directly connected speaker
-- Audio support for buzzer
-- Support for ILI9341 screens
-- Support for an SD-card (saves)
+Настройка Boot ROM
+Следующие файлы bootrom были протестированы, но другие тоже могут работать.
 
-Nice-to-haves:
-- Make screen layer (video.cpp) more abstract to make other screens support easier
-- Loading games from an SD-card (or flash if there's plenty of it)
-- Make it a module of the bigger system with UI
-- Some hacky rom trimming or compression
+Платформа	Имя	SHA1	Примечания
+GB	dmg_boot.bin	4ED31EC6B0B175BB109C0EB5FD3D193DA823339F	
+GB	mgb_boot.bin	4E68F9DA03C310E84C523654B9026E51F26CE7F0	Gameboy Pocket
+GBC	cgb_boot.bin	1293D68BF9643BC4F36954C1E80E38F39864528D	
+Сборка
+Сейчас доступны только сборки для RP2040.
 
-# Configuring
+Процесс довольно прямолинейный на любой системе, если вы уже собирали pico-examples.
+Очень рекомендую сначала сделать это, если вы никогда не собирали ничего для RP2040 из C/C++ исходников.
 
-Currently configuration is not working, but with filesystem support this might change.
+"У Pico нет игры"
+Если вы хотите собрать другую игру вместо Petris, вам нужно заменить assets/rom.c дампом .gb/.gbc ROM файла. Этот метод позаимствован из RP2040-GB. Чтобы сделать дамп файла, выполните:
 
-# Configuring Boot ROM
-
-The following bootrom files have been tested, but others may work.
-
-|  Platform | Name | SHA1  | Notes |
-|---|---|---|---|
-| GB | dmg_boot.bin | 4ED31EC6B0B175BB109C0EB5FD3D193DA823339F | |
-| GB | mgb_boot.bin | 4E68F9DA03C310E84C523654B9026E51F26CE7F0 | Gameboy Pocket  |
-| GBC | cgb_boot.bin | 1293D68BF9643BC4F36954C1E80E38F39864528D | |
- 
-# Building
-
-Currently only RP2040 builds available. 
-
-It is pretty straightforward process on any system if you've managed to build [pico-examples](https://github.com/raspberrypi/pico-examples) before. \
-I really recommend doing this first if you've never built something for the RP2040 from C/C++ sources.
-
-### "Pico has no game"
-
-If you want to build any other game instead of Petris, you need to replace `assets/rom.c` with dump of `.gb`/`.gbc` rom file. This method was borrowed from [RP2040-GB](https://github.com/deltabeard/RP2040-GB). To dump file you need to run:
-```
+text
 xxd -i rom.gb rom.c
-```
-Then open it and replace the first line with:
-```
+Затем откройте его и замените первую строку на:
+
+text
 const unsigned char rom_gb[] = {
-```
-Also scroll down to the last line and replace everything but number with:
-```
+Также прокрутите вниз до последней строки и замените всё, кроме числа, на:
+
+text
 const unsigned int rom_gb_len = 
-```
-Done! Your build will now include the rom of your selection. Also note that the Pi Pico comes with 2MB of flash memory by default. Given that the emulator itself has a non-zero size (but <500KB), you can't use any rom >1.5MB in size. Most roms are based on the physical flash size of their cartridges, so you need to look for 1MB roms. Also consider looking for US roms, which are smaller in size due to less language data. If you have a device with larger flash memory (like the PicoSystem which has 16MB!) you can use larger roms.
+Готово! Ваша сборка теперь будет включать выбранный вами ROM. Также обратите внимание, что Pi Pico по умолчанию имеет 2MB флеш-памяти. Учитывая, что сам эмулятор имеет ненулевой размер (но <500КБ), вы не можете использовать любой ROM размером больше 1.5МБ. Большинство ROM основаны на физическом размере флеша своих картриджей, поэтому нужно искать ROM размером 1МБ. Также обратите внимание на US ромы, они меньше из-за меньшего количества языковых данных. Если у вас устройство с большей флеш-памятью (например, PicoSystem с 16МБ!), вы можете использовать ROM побольше.
 
-## Actual building
+Непосредственно сборка
+Linux
+Linux — самый простой способ собрать RP2040-GNUBoy
 
-### Linux
+Установите CMake (версия не ниже 3.13) и GCC кросс-компилятор
 
-Linux is the most straightforward way to build RP2040-GNUBoy
+sh
+sudo apt install cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+Настройте Pico SDK
 
-1. Install CMake (at least version 3.13), and GCC cross compiler
-   ```sh
-   sudo apt install cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
-   ```
-1. Set up Pico SDK
-    - Either by cloning the SDK locally:
-        - Set `PICO_SDK_PATH` to the SDK location in your environment, or pass it (`-DPICO_SDK_PATH=`) to cmake later.
-    - Or with automatic download from GitHub:
-        - Pass `-DPICO_SDK_FETCH_FROM_GIT=on` to cmake later.
+Либо клонировав SDK локально:
 
-1. Setup a CMake build directory.
-      For example, if not using an IDE:
-      ```sh
-      $ mkdir build
-      $ cd build
-      $ cmake ..
-      ```   
-   
-   When building for a board other than the Raspberry Pi Pico, you should pass `-DPICO_BOARD=board_name` to the `cmake` command above, e.g. `cmake -DPICO_BOARD=pico_w ..`
-   to configure the SDK and build options accordingly for that particular board.
+Установите PICO_SDK_PATH на расположение SDK в вашем окружении, или передайте его (-DPICO_SDK_PATH=) в cmake позже.
 
-   Doing so sets up various compiler defines (e.g. default pin numbers for UART and other hardware) and in certain 
-   cases also enables the use of additional libraries (e.g. wireless support when building for `PICO_BOARD=pico_w`) which cannot
-   be built without a board which provides the requisite functionality.
+Либо с автоматической загрузкой с GitHub:
 
-   For a list of boards defined in the SDK itself, look in [this directory](src/boards/include/boards) which has a 
-   header for each named board.
+Передайте -DPICO_SDK_FETCH_FROM_GIT=on в cmake позже.
 
-1. Make your target from the build directory you created.
-      ```sh
-      $ make
-      ```
+Создайте директорию сборки CMake.
+Например, если не используете IDE:
 
-1. You now have `rp2040gnuboy.elf` to load via a debugger, or `rp2040gnuboy.uf2` that can be installed and run on your Raspberry Pi Pico via drag and drop.
+sh
+$ mkdir build
+$ cd build
+$ cmake ..
+При сборке для платы, отличной от Raspberry Pi Pico, передайте -DPICO_BOARD=название_платы в команду cmake выше, например cmake -DPICO_BOARD=pico_w ..
+чтобы настроить SDK и параметры сборки соответствующим образом для конкретной платы.
 
+Это устанавливает различные defines компилятора (например, номера пинов по умолчанию для UART и другого железа) и в определенных
+случаях также включает использование дополнительных библиотек (например, поддержка беспроводной связи при сборке для PICO_BOARD=pico_w), которые
+невозможно собрать без платы, предоставляющей требуемую функциональность.
 
-# Controls (Keyboard)
+Список плат, определенных в самом SDK, смотрите в этой директории, где есть
+заголовок для каждой именованной платы.
 
-Controls are as follows:
+Соберите вашу цель из созданной директории сборки.
 
-```
-ESC - QUIT 
-```
+sh
+$ make
+Теперь у вас есть rp2040gnuboy.elf для загрузки через отладчик, или rp2040gnuboy.uf2, который можно установить и запустить на вашем Raspberry Pi Pico простым перетаскиванием.
 
-```
-W - UP
-```
+Управление (RP2040 / Waveshare 1.3 LCD)
+В игре
+Кнопка	GPIO	Действие Game Boy
+Вверх	16	D-pad Вверх
+Вниз	14	D-pad Вниз
+Влево	13	D-pad Влево
+Вправо	17	D-pad Вправо
+A	3	A
+B	6	B
+SELECT	26	Select
+START	27	Start
+Меню-шорткаты (в игре)
+Эти комбинации можно использовать во время игры для открытия меню настроек или быстрой регулировки:
 
-```
-S - DOWN
-```
+Комбинация	Действие
+START + L/R	Открыть меню яркости
+SELECT + L/R	Открыть выбор палитры
+SELECT + ВВЕРХ	Громкость +10%
+SELECT + ВНИЗ	Громкость −10%
+Меню загрузки
+При запуске показывается меню перед стартом игры. Навигация Вверх/Вниз, подтверждение A.
 
-```
-A - LEFT 
-```
+Меню имеет четыре режима:
 
-```
-D - RIGHT 
-```
+Режим	Навигация
+Выбор игры	Вверх/Вниз для прокрутки, A для старта
+Яркость	L/R для регулировки, SELECT → Громкость, START → выход
+Громкость	Вверх/Вниз для регулировки, SELECT → Яркость, START → выход
+Палитра	SELECT+L/R для смены, START → выход
+Палитры GB Color
+Доступны четыре палитры для оригинальных Game Boy (не Color) игр:
 
-```
+#	Название
+0	Пастельно-синий
+1	Классический зеленый
+2	Пастельно-оранжевый
+3	Пастельно-фиолетовый
+Аудио
+Аудио выводится через PWM пищалку, подключенную к BUZZER_PIN (по умолчанию: GPIO 0). Короткий стартовый джингл проигрывается при загрузке. Громкость регулируется через меню (0–100%).
+
+Управление (Клавиатура)
+Управление следующее:
+
+text
+ESC - ВЫХОД 
+text
+W - ВВЕРХ
+text
+S - ВНИЗ
+text
+A - ВЛЕВО 
+text
+D - ВПРАВО 
+text
 Q - A
-```
-
-```
+text
 E - B
-```
-
-```
+text
 ENTER - START
-```
-
-```
+text
 X - SELECT
-```
+Управление (Геймпад)
+Управление следующее (на основе раскладки Xbox 360 контроллера):
 
-# Controls (Gamepad)
-
-Controls are as follows (Based on Xbox 360 controller layout):
-
-```
-Joy/Pad Up - UP
-```
-
-```
-Joy/Pad Down - DOWN
-```
-
-```
-Joy/Pad Left - LEFT 
-```
-
-```
-Joy/Pad Right - RIGHT 
-```
-
-```
+text
+Joy/Pad Вверх - ВВЕРХ
+text
+Joy/Pad Вниз - ВНИЗ
+text
+Joy/Pad Влево - ВЛЕВО 
+text
+Joy/Pad Вправо - ВПРАВО 
+text
 B - A
-```
-
-```
+text
 A - B
-```
-
-```
+text
 Start - START
-```
-
-```
+text
 Back - SELECT
-```
+Портирование
+Ядро GNUBoy чрезвычайно быстрое и портируемое. Документация по портированию находится в папке docs.
 
-## Porting
+Директории репозитория
+/lib - Библиотечный код
 
-The GNUBoy core is extremely fast and portable. Porting documentation can be found in the docs folder.
+/sys - Системно-зависимый код
 
-### Repository Directory
-  - /lib - Library Code
-  - /sys - System dependent code
-  - /src - Core emulator logic
-  - /include - GNUBoy Header files
-  - /docs - Various docs + media from GNUBoy
+/src - Основная логика эмулятора
 
-## Developers
+/include - Заголовочные файлы GNUBoy
 
-RP2040 Port: Stanislav Blindovskii
+/docs - Разные документы + медиа от GNUBoy
 
-Original SDL2-GNUBoy developer: Alex Oberhofer
+Разработчики
+Порт RP2040: Stanislav Blindovskii
 
-## Acknowledgements
+Оригинальный разработчик SDL2-GNUBoy: Alex Oberhofer
 
-[PicoSystem SDK](https://github.com/pimoroni/picosystem) and [32-blit SDK](https://github.com/32blit/32blit-sdk) that this port is heavily based on!
+Благодарности
+PicoSystem SDK и 32-blit SDK, на которых этот порт сильно основан!
 
-Petris GBC game (included as assets/rom.c): https://github.com/bbbbbr/Petris \
-Also it could be seen in the releases!
+Игра Petris GBC (включена как assets/rom.c): https://github.com/bbbbbr/Petris
+Её также можно увидеть в релизах!
 
-See CREDITS for full list of contributors.
+См. CREDITS для полного списка участников.
 
-Thank you to the original GNUBoy developers. Please see the history branch for their versions. Legacy documentation can be found in the docs folder.
+Спасибо оригинальным разработчикам GNUBoy. Пожалуйста, смотрите ветку history для их версий. Устаревшая документация находится в папке docs.

@@ -8,12 +8,17 @@
 
 #include "hardware/dma.h"
 #include "hardware/irq.h"
+#include "hardware/clocks.h"
 #include "hardware/pwm.h"
 #include "pico/binary_info.h"
 #include "pico/time.h"
 
 #include "config.h"
 #include "st7789.pio.h"
+
+// Исправляем пин подсветки на GP7 (твой пин)
+#undef BACKLIGHT
+#define BACKLIGHT 7
 
 namespace st7789 {
 
@@ -88,17 +93,12 @@ namespace st7789 {
   #define BACKLIGHT WAVESHARE_PICO_LCD_1_3_LCD_BL_PIN
   #define RESET     WAVESHARE_PICO_LCD_1_3_LCD_RST_PIN
 #else
-  // #define CS        PICO_DEFAULT_SPI_CSN_PIN
-  // #define DC        16
-  // #define SCK       PICO_DEFAULT_SPI_SCK_PIN
-  // #define MOSI      PICO_DEFAULT_SPI_TX_PIN
-  // #define BACKLIGHT 20
-  
+  // Твои пины
   #define CS        9
   #define DC        8
   #define SCK       10
   #define MOSI      11
-  #define BACKLIGHT 13
+  #define BACKLIGHT 7   // Твой пин подсветки
   #define RESET     12
 #endif
 
@@ -169,13 +169,21 @@ namespace st7789 {
     bi_decl_if_func_used(bi_1pin_with_name(VSYNC, "Display TE/VSync"));
 #endif
 
-    // if a backlight pin is provided then set it up for
-    // pwm control
+    // Настройка подсветки
 #ifdef BACKLIGHT
+    // Инициализируем пин как обычный GPIO для принудительного включения
+    gpio_init(BACKLIGHT);
+    gpio_set_dir(BACKLIGHT, GPIO_OUT);
+    gpio_put(BACKLIGHT, 1);  // Принудительно включаем подсветку
+    
+    // Также настраиваем PWM для регулировки яркости
     pwm_config pwm_cfg = pwm_get_default_config();
     pwm_set_wrap(pwm_gpio_to_slice_num(BACKLIGHT), 65535);
     pwm_init(pwm_gpio_to_slice_num(BACKLIGHT), &pwm_cfg, true);
     gpio_set_function(BACKLIGHT, GPIO_FUNC_PWM);
+    
+    // Включаем на полную яркость
+    pwm_set_gpio_level(BACKLIGHT, 65535);
 
     bi_decl_if_func_used(bi_1pin_with_name(BACKLIGHT, "Display Backlight"));
 #endif
@@ -197,9 +205,14 @@ namespace st7789 {
     pio_sm = pio_claim_unused_sm(pio, true);
 
     pio_sm_config cfg = st7789_raw_program_get_default_config(pio_offset);
-#if OVERCLOCK_250
-    sm_config_set_clkdiv(&cfg, 2); // back to 62.5MHz from overclock
-#endif
+    {
+        /* Keep PIO SPI at ≤125 MHz regardless of sysclock (display safe max).
+         * Previously hard-coded for 250 MHz; now computed at runtime so that
+         * 280 MHz (and any future overclock) works without a recompile.        */
+        float pio_div = (float)clock_get_hz(clk_sys) / 125000000.0f;
+        if (pio_div < 1.0f) pio_div = 1.0f;
+        sm_config_set_clkdiv(&cfg, pio_div);
+    }
     sm_config_set_out_shift(&cfg, false, true, 8);
     sm_config_set_out_pins(&cfg, MOSI, 1);
     sm_config_set_fifo_join(&cfg, PIO_FIFO_JOIN_TX);

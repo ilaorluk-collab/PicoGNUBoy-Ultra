@@ -21,6 +21,14 @@ int pcm_submit();
 void pcm_close();
 void pcm_pause();
 void pcm_resume();
+void play_startup_sound();
+#ifdef __cplusplus
+extern "C" {
+#endif
+void pcm_set_volume(int volume);
+#ifdef __cplusplus
+}
+#endif
 
 #ifdef __cplusplus
 extern "C" {

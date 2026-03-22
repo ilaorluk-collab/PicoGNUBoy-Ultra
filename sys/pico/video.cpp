@@ -6,6 +6,7 @@
 
 #include "fb.h"
 #include "rc.h"
+#include "palette.h"
 
 #define DISPLAY_ST7789
 
@@ -33,6 +34,7 @@ static void vsync_callback(uint gpio, uint32_t events) {
 struct fb fb;
 
 static byte pix[160 * 144 * sizeof(uint16_t)];
+extern "C" uint16_t* get_emu_framebuffer() { return (uint16_t*)pix; }
 
 
 rcvar_t vid_exports[] =
@@ -79,6 +81,8 @@ extern "C" void vid_init()
 
 	fb.enabled = 1;
 	fb.dirty = 0;
+
+	gb_set_palette(current_gb_palette);
 
 	init_input();
 }
@@ -131,4 +135,17 @@ extern "C" void vid_end()
 
 extern "C" void vid_screenshot()
 {
+}
+
+/* Called from main.c AFTER sdrom_preload_to_flash() completes.
+ * Switches the display from menu mode (non-sesquialteral, full 240×240)
+ * to game mode (sesquialteral 1.5×, 160×144 → 240×216).
+ * Flash programming disables IRQs, so we must not have the sesquialteral
+ * DMA IRQ chain active during that window.  This function starts it. */
+extern "C" void vid_game_start()
+{
+    st7789::frame_buffer = (uint16_t*)pix;
+    st7789::set_pixel_sesquialteral(true);
+    st7789::set_window(0, 12, 240, 216);
+    st7789::update();   /* kick off first DMA transfer; pix may be black/prev-frame */
 }

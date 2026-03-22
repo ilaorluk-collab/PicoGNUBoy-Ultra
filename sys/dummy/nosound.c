@@ -37,6 +37,10 @@ int pcm_submit()
 	return 0;
 }
 
+void pcm_set_volume(int volume)
+{
+}
+
 
 
 

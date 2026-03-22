@@ -20,8 +20,39 @@
 #include "sound.h"
 #include "sys.h"
 
-extern const unsigned char rom_gb[];
-extern const unsigned int rom_gb_len;
+// Подключаем массив с играми
+#include "../assets/roms.h"
+
+#ifdef PICO
+#include "../sys/pico/sdrom.h"
+#endif
+
+static int  selected_game   = 0;
+static bool use_sd_rom      = false;
+static char sd_rom_path[256];
+
+// Game names (must match the order in rom.c)
+static const char* game_names[1] = {
+    "DuckTales"
+};
+
+void loader_select_game(int game_id) {
+    if (game_id >= 0 && game_id < NUM_GAMES) {
+        selected_game = game_id;
+        use_sd_rom    = false;
+#ifdef PICO
+        sdrom_deactivate();
+#endif
+        printf("[LOADER] Selected embedded game: %d (%s)\n", game_id, game_names[game_id]);
+    }
+}
+
+void loader_select_rom_file(const char *path) {
+    strncpy(sd_rom_path, path, sizeof(sd_rom_path) - 1);
+    sd_rom_path[sizeof(sd_rom_path) - 1] = '\0';
+    use_sd_rom = true;
+    printf("[LOADER] Selected SD ROM: %s\n", sd_rom_path);
+}
 
 static byte *loadfile(FILE *f, int *len);
 
@@ -75,15 +106,13 @@ static int romsize_table[256] =
 	0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0,
 	0, 0, 128, 128, 128
-	/* 0, 0, 72, 80, 96  -- actual values but bad to use these! */
 };
 
 static int ramsize_table[256] =
 {
 	1, 1, 1, 4, 16,
-	4 /* FIXME - what value should this be?! */
+	4
 };
-
 
 static char *romfile;
 static char *sramfile;
@@ -104,46 +133,12 @@ static int memfill = -1, memrand = -1;
 static FILE* rom_loadfile(char *fn, byte** data, int *len) 
 {
 	return NULL;
-
-	// FILE *f;
-
-	// if (strcmp(fn, "-")) f = fopen(fn, "rb");
-	// else f = stdin;
-
-	// if(!f) return NULL;
-	
-	// *data = loadfile(f, len);
-	// *data = decompress(*data, len);
-
-	// return f;
 }
 
 int bootrom_load() 
 {
-	// byte *data;
-	// int len;
-	// FILE *f;
-
 	REG(RI_BOOT) = 0xff;
-
 	return 0;
-
-	// if (!bootroms[hw.cgb] || !bootroms[hw.cgb][0]) 
-	// 	return 0;
-
-	// f = rom_loadfile(bootroms[hw.cgb], &data, &len);
-
-	// if(!f) return 0;
-	
-	// bootrom.bank = realloc(data, 16384);
-	// memset(bootrom.bank[0]+len, 0xff, 16384-len);
-	// memcpy(bootrom.bank[0]+0x100, rom.bank[0]+0x100, 0x100);
-
-	// fclose(f);
-
-	// REG(RI_BOOT) = 0xfe;
-
-	// return 0;
 }
 
 static void initmem(void *mem, int size)
@@ -160,21 +155,7 @@ static void initmem(void *mem, int size)
 
 static byte *loadfile(FILE *f, int *len)
 {
-	// int c, l = 0, p = 0;
-	// byte *d = 0, buf[512];
-
-	// for(;;)
-	// {
-	// 	c = fread(buf, 1, sizeof buf, f);
-	// 	if (c <= 0) break;
-	// 	l += c;
-	// 	d = realloc(d, l);
-	// 	if (!d) return 0;
-	// 	memcpy(d+p, buf, c);
-	// 	p += c;
-	// }
-	// *len = l;
-	// return d;
+	return NULL;
 }
 
 static byte *inf_buf;
@@ -197,172 +178,171 @@ static void write_dec(byte *data, int len) {
 		inflate_callback(data[i]);
 }
 
-
-int rom_load()
+/* Parse a 512-byte ROM header buffer and fill global rom/mbc/rtc/hw structs. */
+static int parse_rom_header(const byte *header)
 {
-	// FILE *f;
-	const byte *data;
-	byte c, *header;
-	int len = 0, rlen;
-	// f = rom_loadfile(romfile, &data, &len);
-	// header = data;
+	byte c;
 
-	// if (strcmp(romfile, "-")) f = fopen(romfile, "rb");
-	// else f = stdin;
-	// if (!f) die("cannot open rom file: %s\n", romfile);
-
-	// data = loadfile(f, &len);
-	data = rom_gb;
-	len = rom_gb_len;
-	header = data;
-	
-	memcpy(rom.name, header+0x0134, 16);
+	memcpy(rom.name, header + 0x0134, 16);
 	if (rom.name[14] & 0x80) rom.name[14] = 0;
 	if (rom.name[15] & 0x80) rom.name[15] = 0;
 	rom.name[16] = 0;
+	printf("[LOADER] ROM name: %s\n", rom.name);
+
+	/* Dump all key header bytes for diagnostics */
+	printf("[LOADER] Header bytes: MBC=%02X ROM_sz=%02X RAM_sz=%02X CGB=%02X LIC=%02X%02X\n",
+	       header[0x0147], header[0x0148], header[0x0149],
+	       header[0x0143], header[0x0144], header[0x0145]);
 
 	c = header[0x0147];
-	mbc.type = mbc_table[c];
-	mbc.batt = (batt_table[c] && !nobatt) || forcebatt;
-	rtc.batt = rtc_table[c];
+	mbc.type    = mbc_table[c];
+	mbc.batt    = (batt_table[c] && !nobatt) || forcebatt;
+	rtc.batt    = rtc_table[c];
 	mbc.romsize = romsize_table[header[0x0148]];
 	mbc.ramsize = ramsize_table[header[0x0149]];
 
-	if (!mbc.romsize) die("unknown ROM size %02X\n", header[0x0148]);
-	if (!mbc.ramsize) die("unknown SRAM size %02X\n", header[0x0149]);
+	if (!mbc.romsize) {
+		printf("[LOADER] romsize_table[%02X]=0, unknown ROM size\n", header[0x0148]);
+		return -1;
+	}
+	if (!mbc.ramsize) {
+		printf("[LOADER] ramsize_table[%02X]=0, unknown SRAM size\n", header[0x0149]);
+		return -1;
+	}
 
-	rlen = 16384 * mbc.romsize;
-	printf("rlen: %d\n", rlen);
-	rom.bank = rom_gb;
-	
+	printf("[LOADER] MBC type=%d  ROM=%d banks (%d KB)  RAM=%d banks (%d KB)\n",
+	       mbc.type, mbc.romsize, 16 * mbc.romsize, mbc.ramsize, 8 * mbc.ramsize);
+
+	c = header[0x0143];
+	hw.cgb = ((c == 0x80) || (c == 0xc0)) && !forcedmg;
+	hw.gba = (hw.cgb && gbamode);
+	printf("[LOADER] CGB flag=%02X  hw.cgb=%d\n", c, hw.cgb);
+	return 0;
+}
+
+int rom_load()
+{
+	byte c;
+
+#ifdef PICO
+	if (use_sd_rom) {
+		/* ---- SD-card ROM ---- */
+		byte header_buf[512];
+
+		sdlog_write("[ROM] before sdrom_select\r\n");
+		sdrom_select(sd_rom_path);
+		sdlog_write("[ROM] sdrom_select done\r\n");
+
+		sdlog_write("[ROM] before sdrom_read_header\r\n");
+		if (!sdrom_read_header(header_buf)) {
+			printf("[LOADER] Failed to read SD ROM header\n");
+			sdlog_write("[ROM] sdrom_read_header FAILED\r\n");
+			return -1;
+		}
+		sdlog_write("[ROM] sdrom_read_header done\r\n");
+
+		if (parse_rom_header(header_buf) < 0) {
+			sdlog_write("[ROM] parse_rom_header FAILED\r\n");
+			return -1;
+		}
+		sdlog_write("[ROM] parse_rom_header done\r\n");
+
+		/* rom.bank is not used in SD mode; pico_get_rom_bank() handles
+		 * all bank accesses via the LRU cache in sdrom.c.               */
+		rom.bank = NULL;
+
+		int sram_bytes = 8192 * mbc.ramsize;
+		printf("[LOADER] Allocating %d bytes for SRAM\n", sram_bytes);
+		ram.sbank = malloc(sram_bytes);
+		if (!ram.sbank) {
+			printf("[LOADER] Out of memory for SRAM!\n");
+			sdlog_write("[ROM] malloc SRAM FAILED\r\n");
+			return -1;
+		}
+		initmem(ram.sbank, sram_bytes);
+		initmem(ram.ibank, 4096 * 8);
+
+		mbc.rombank = 1;
+		mbc.rambank = 0;
+
+		printf("[LOADER] SD ROM loaded: %s\n", sd_rom_path);
+		sdlog_write("[ROM] SD ROM loaded OK\r\n");
+		return 0;
+	}
+#endif
+
+	/* ---- Embedded (flash) ROM ---- */
+	if (selected_game < 0 || selected_game >= NUM_GAMES) {
+		printf("[LOADER] ERROR: No game selected! (selected_game=%d)\n", selected_game);
+		return -1;
+	}
+
+	const byte *data = (const byte*)games[selected_game];
+	int         len  = games_len[selected_game];
+
+	printf("[LOADER] Loading embedded %s (%d bytes)\n",
+	       game_names[selected_game], len);
+
+	if (parse_rom_header(data) < 0)
+		return -1;
+
+	/* Point directly at flash data – no copy needed */
+	rom.bank = (byte(*)[16384])data;
+
 	ram.sbank = malloc(8192 * mbc.ramsize);
-
+	if (!ram.sbank) {
+		printf("[LOADER] Out of memory for SRAM!\n");
+		return -1;
+	}
 	initmem(ram.sbank, 8192 * mbc.ramsize);
 	initmem(ram.ibank, 4096 * 8);
 
 	mbc.rombank = 1;
 	mbc.rambank = 0;
 
-	c = header[0x0143];
-	hw.cgb = ((c == 0x80) || (c == 0xc0)) && !forcedmg;
-	hw.gba = (hw.cgb && gbamode);
-
-	// if (strcmp(romfile, "-")) fclose(f);
-
+	printf("[LOADER] Embedded ROM loaded successfully\n");
 	return 0;
 }
 
 int sram_load()
 {
 	return -1;
-
-	// FILE *f;
-
-	// if (!mbc.batt || !sramfile || !*sramfile) return -1;
-
-	// /* Consider sram loaded at this point, even if file doesn't exist */
-	// ram.loaded = 1;
-
-	// f = fopen(sramfile, "rb");
-	// if (!f) return -1;
-	// fread(ram.sbank, 8192, mbc.ramsize, f);
-	// fclose(f);
-	
-	// return 0;
 }
-
 
 int sram_save()
 {
 	return -1;
-
-	// FILE *f;
-
-	// /* If we crash before we ever loaded sram, DO NOT SAVE! */
-	// if (!mbc.batt || !sramfile || !ram.loaded || !mbc.ramsize)
-	// 	return -1;
-	
-	// f = fopen(sramfile, "wb");
-	// if (!f) return -1;
-	// fwrite(ram.sbank, 8192, mbc.ramsize, f);
-	// fclose(f);
-	
-	// return 0;
 }
-
 
 void state_save(int n)
 {
-	// FILE *f;
-	// char *name;
-
-	// if (n < 0) n = saveslot;
-	// if (n < 0) n = 0;
-	// name = malloc(strlen(saveprefix) + 5);
-	// sprintf(name, "%s.%03d", saveprefix, n);
-
-	// if ((f = fopen(name, "wb")))
-	// {
-	// 	savestate(f);
-	// 	fclose(f);
-	// }
-	// free(name);
 }
-
 
 void state_load(int n)
 {
-	// FILE *f;
-	// char *name;
-
-	// if (n < 0) n = saveslot;
-	// if (n < 0) n = 0;
-	// name = malloc(strlen(saveprefix) + 5);
-	// sprintf(name, "%s.%03d", saveprefix, n);
-
-	// if ((f = fopen(name, "rb")))
-	// {
-	// 	loadstate(f);
-	// 	fclose(f);
-	// 	vram_dirty();
-	// 	pal_dirty();
-	// 	sound_dirty();
-	// 	mem_updatemap();
-	// }
-	// free(name);
 }
 
 void rtc_save()
 {
-	// FILE *f;
-	// if (!rtc.batt) return;
-	// if (!(f = fopen(rtcfile, "wb"))) return;
-	// rtc_save_internal(f);
-	// fclose(f);
 }
 
 void rtc_load()
 {
-	// FILE *f;
-	// if (!rtc.batt) return;
-	// if (!(f = fopen(rtcfile, "r"))) return;
-	// rtc_load_internal(f);
-	// fclose(f);
 }
-
 
 void loader_unload()
 {
-	sram_save();
-	if (romfile) free(romfile);
-	if (sramfile) free(sramfile);
-	if (saveprefix) free(saveprefix);
-	if (rom.bank) free(rom.bank);
-	if (ram.sbank) free(ram.sbank);
-	romfile = sramfile = saveprefix = 0;
-	rom.bank = 0;
-	ram.sbank = 0;
-	mbc.type = mbc.romsize = mbc.ramsize = mbc.batt = 0;
+	if (ram.sbank) {
+		free(ram.sbank);
+		ram.sbank = NULL;
+	}
+	memset(ram.ibank, 0, sizeof(ram.ibank));
+	
+	rom.bank = NULL;
+	mbc.type = 0;
+	mbc.romsize = 0;
+	mbc.ramsize = 0;
+	mbc.batt = 0;
 }
 
 static char *base(char *s)
@@ -377,7 +357,7 @@ static char *ldup(char *s)
 {
 	int i;
 	char *n, *p;
-	p = n = malloc(strlen(s));
+	p = n = malloc(strlen(s) + 1);
 	for (i = 0; s[i]; i++) if (isalnum(s[i])) *(p++) = tolower(s[i]);
 	*p = 0;
 	return n;
@@ -387,49 +367,44 @@ static void cleanup()
 {
 	sram_save();
 	rtc_save();
-	/* IDEA - if error, write emergency savestate..? */
 }
 
 void loader_init()
 {
+	printf("[LOADER] loader_init() started\n");
 	char *name, *p;
 
-	sys_checkdir(savedir, 1); /* needs to be writable */
+	sys_checkdir(savedir, 1);
 
-	rom_load();
+	printf("[LOADER] calling rom_load()\n");
+	int _rom_ret = rom_load();
+	printf("[LOADER] rom_load returned %d\n", _rom_ret);
+	sdlog_write(_rom_ret == 0 ? "[LOADER] rom_load OK\r\n"
+	                          : "[LOADER] rom_load FAILED - stopping\r\n");
+	if (_rom_ret != 0) {
+		/* ROM failed to load - do not enter emulator with invalid state */
+		printf("[LOADER] Fatal: ROM load failed, halting\n");
+		for(;;) {}   /* spin - user must reset, display shows LOADING screen */
+	}
+	
+	printf("[LOADER] calling bootrom_load()\n");
 	bootrom_load();
+	printf("[LOADER] bootrom_load done\n");
+	
 	vid_settitle(rom.name);
-	// if (savename && *savename)
-	// {
-	// 	if (savename[0] == '-' && savename[1] == 0)
-	// 		name = ldup(rom.name);
-	// 	else name = strdup(savename);
-	// }
-	// if (romfile && *base(romfile) && strcmp(romfile, "-"))
-	// {
-	// 	name = strdup(base(romfile));
-	// 	p = strchr(name, '.');
-	// 	if (p) *p = 0;
-	// }
-	// else name = ldup(rom.name);
 
 	name = "game";
 	
-	// saveprefix = malloc(strlen(savedir) + strlen(name) + 2);
-	// sprintf(saveprefix, "%s/%s", savedir, name);
-
-	// sramfile = malloc(strlen(saveprefix) + 5);
-	// strcpy(sramfile, saveprefix);
-	// strcat(sramfile, ".sav");
-
-	// rtcfile = malloc(strlen(saveprefix) + 5);
-	// strcpy(rtcfile, saveprefix);
-	// strcat(rtcfile, ".rtc");
-	
+	printf("[LOADER] calling sram_load()\n");
 	sram_load();
+	printf("[LOADER] sram_load done\n");
+	
+	printf("[LOADER] calling rtc_load()\n");
 	rtc_load();
+	printf("[LOADER] rtc_load done\n");
 
 	atexit(cleanup);
+	printf("[LOADER] loader_init() finished\n");
 }
 
 rcvar_t loader_exports[] =
@@ -447,12 +422,3 @@ rcvar_t loader_exports[] =
 	RCV_INT("memrand", &memrand),
 	RCV_END
 };
-
-
-
-
-
-
-
-
-

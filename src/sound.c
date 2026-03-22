@@ -11,6 +11,14 @@
 #include "noise.h"
 #include "sys.h"
 
+#ifdef PICO
+#include "pico/stdlib.h"
+/* Accumulated µs spent inside sound_mix() from ALL call sites.
+ * Reset and printed by emu_run() every 60 frames.                */
+volatile uint32_t g_sound_mix_us    = 0;
+volatile uint32_t g_sound_mix_calls = 0;
+#endif
+
 const static byte dmgwave[16] =
 {
 	0xac, 0xdd, 0xda, 0x48,
@@ -158,12 +166,19 @@ void sound_reset()
 
 void sound_mix()
 {
-	#ifdef PICO
-	return;
-	#endif
 	int s, l, r, f, n;
 
-	if (!RATE || cpu.snd < RATE) return;
+#ifdef PICO
+	uint32_t _snd_t0 = time_us_32();
+	g_sound_mix_calls++;
+#endif
+
+	if (!RATE || cpu.snd < RATE) {
+#ifdef PICO
+		g_sound_mix_us += time_us_32() - _snd_t0;
+#endif
+		return;
+	}
 
 	for (; cpu.snd >= RATE; cpu.snd -= RATE)
 	{
@@ -282,6 +297,9 @@ void sound_mix()
 		}
 	}
 	R_NR52 = (R_NR52&0xf0) | S1.on | (S2.on<<1) | (S3.on<<2) | (S4.on<<3);
+#ifdef PICO
+	g_sound_mix_us += time_us_32() - _snd_t0;
+#endif
 }
 
 
