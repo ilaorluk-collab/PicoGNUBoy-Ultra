@@ -1,6 +1,7 @@
 
 <div align="center">
-  <img src="./docs/img/IMG_4434.jpg" alt="RP2040-GNUBoy Photo" width="480">
+  <img src="./docs/img/IMG_4435.jpg" alt="RP2040-GNUBoy Photo" width="380">
+  <img src="./docs/img/IMG_4436.jpg" alt="RP2040-GNUBoy Photo" width="380">
   <h1>🎮 RP2040-GNUBoy</h1>
   <p><strong>Game Boy (Color) эмулятор на Raspberry Pi RP2040</strong></p>
   <p>
