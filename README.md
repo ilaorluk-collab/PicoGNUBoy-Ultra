@@ -256,7 +256,4 @@ make
 - **GNUBoy** (Laguna & Gilgamesh) — [GNU GPL v2](LICENSE.md)
 - **SDL2-GNUBoy** (Alex Oberhofer) — [GitHub](https://github.com/AlexOberhofer/SDL2-GNUBoy)
 - **RP2040 порт** — Stanislav Blindovskii ([@Pardok](https://github.com/Pardok))
-- **Petris GBC** — [bbbbbr/Petris](https://github.com/bbbbbr/Petris) (встроенный демо-ROM)
 - **PicoSystem SDK / 32blit SDK** — основа для порта
-
-Полный список участников — в [CREDITS](docs/gnuboy-legacy/CREDITS).
