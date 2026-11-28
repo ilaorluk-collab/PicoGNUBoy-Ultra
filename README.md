@@ -223,5 +223,3 @@ make
 - **SDL2-GNUBoy** (Alex Oberhofer) — [GitHub](https://github.com/AlexOberhofer/SDL2-GNUBoy)
 - **RP2040 порт** — Stanislav Blindovskii ([@Pardok](https://github.com/Pardok))
 - **PicoSystem SDK / 32blit SDK** — основа для порта
-
-Полный список участников — в [CREDITS](docs/gnuboy-legacy/CREDITS).
