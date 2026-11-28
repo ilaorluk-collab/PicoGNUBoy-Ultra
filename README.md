@@ -1,9 +1,7 @@
 
 <div align="center">
-  <img src="./docs/img/pico_gnuboy_hardware.jpg" alt="PicoGNUBoy-Ultra Hardware" width="480">
-  <br>
-  <img src="./docs/img/IMG_4435.jpg" alt="PicoGNUBoy-Ultra Front" width="360">
-  <img src="./docs/img/IMG_4436.jpg" alt="PicoGNUBoy-Ultra Screen" width="360">
+  <img src="./docs/img/IMG_4435.jpg" alt="PicoGNUBoy-Ultra Front" width="380">
+  <img src="./docs/img/IMG_4436.jpg" alt="PicoGNUBoy-Ultra Screen" width="380">
   <h1>🎮 PicoGNUBoy-Ultra</h1>
   <p><strong>Game Boy (Color) эмулятор на Raspberry Pi RP2040 с цифровым звуком I2S (MAX98357A)</strong></p>
   <p>
@@ -122,8 +120,8 @@ SD-карта ──→ Частичная загрузка во Flash (до 1.5
 ## 📸 Фотографии и скриншоты
 
 <div align="center">
-  <img src="./docs/img/pico_gnuboy_hardware.jpg" alt="RP2040-GNUBoy со звуком I2S MAX98357A" width="380">
-  <p><i>RP2040-GNUBoy с подключенным модулем I2S MAX98357A и динамиком</i></p>
+  <img src="./docs/img/pico_gnuboy_hardware.jpg" alt="PicoGNUBoy-Ultra со звуком I2S MAX98357A" width="380">
+  <p><i>PicoGNUBoy-Ultra с подключенным модулем I2S MAX98357A и динамиком</i></p>
 </div>
 
 <div align="center">
