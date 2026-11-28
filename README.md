@@ -1,28 +1,36 @@
 
 <div align="center">
-  <img src="./docs/img/IMG_4435.jpg" alt="RP2040-GNUBoy Photo" width="380">
-  <img src="./docs/img/IMG_4436.jpg" alt="RP2040-GNUBoy Photo" width="380">
-  <h1>🎮 RP2040-GNUBoy</h1>
-  <p><strong>Game Boy (Color) эмулятор на Raspberry Pi RP2040</strong></p>
+  <img src="./docs/img/pico_gnuboy_hardware.jpg" alt="PicoGNUBoy-Ultra Hardware" width="480">
+  <br>
+  <img src="./docs/img/IMG_4435.jpg" alt="PicoGNUBoy-Ultra Front" width="360">
+  <img src="./docs/img/IMG_4436.jpg" alt="PicoGNUBoy-Ultra Screen" width="360">
+  <h1>🎮 PicoGNUBoy-Ultra</h1>
+  <p><strong>Game Boy (Color) эмулятор на Raspberry Pi RP2040 с цифровым звуком I2S (MAX98357A)</strong></p>
   <p>
-    <img src="https://img.shields.io/badge/license-GPLv2-blue.svg" alt="License">
     <img src="https://img.shields.io/badge/platform-RP2040-red.svg" alt="Platform">
-    <img src="https://img.shields.io/badge/version-1.2.2-brightgreen.svg" alt="Version">
+    <img src="https://img.shields.io/badge/audio-I2S%20MAX98357A-success.svg" alt="Audio">
+    <img src="https://img.shields.io/badge/display-ST7789%20240x240-orange.svg" alt="Display">
+    <img src="https://img.shields.io/badge/storage-MicroSD%20FatFS-blue.svg" alt="Storage">
     <img src="https://img.shields.io/badge/build-CMake-purple.svg" alt="Build">
+    <img src="https://img.shields.io/badge/license-GPLv2-blue.svg" alt="License">
   </p>
-  <p><i>Форк SDL2-GNUBoy с частичной загрузкой ROM во flash, чистым цифровым звуком через I2S (MAX98357A) и гибкой настройкой</i></p>
+  <p>
+    <code>rp2040</code> • <code>raspberry-pi-pico</code> • <code>gameboy</code> • <code>emulator</code> • <code>i2s-audio</code> • <code>max98357a</code> • <code>st7789</code> • <code>diy-console</code>
+  </p>
+  <p><i>Форк GNUBoy с частичной загрузкой ROM во flash, чистым цифровым звуком через I2S (MAX98357A), настраиваемой яркостью и темами</i></p>
 </div>
 
 ---
 
 ## 📋 О проекте
 
-**RP2040-GNUBoy** — это порт легендарного эмулятора Game Boy (Color) **GNUBoy** на микроконтроллер **Raspberry Pi RP2040**. Проект базируется на наработках [SDL2-GNUBoy](https://github.com/AlexOberhofer/SDL2-GNUBoy) от Alex Oberhofer, который в свою очередь является современной SDL2-адаптацией классического открытого эмулятора Laguna и Gilgamesh (2000–2001).
+**PicoGNUBoy-Ultra** — это прокачанный порт легендарного эмулятора Game Boy (Color) **GNUBoy** на микроконтроллер **Raspberry Pi RP2040** с полноценным цифровым звуком по шине I2S, аппаратным масштабированием и поддержкой карт памяти MicroSD.
 
 ```
 GNUBoy (Laguna & Gilgamesh, 2000)
   └─→ SDL2-GNUBoy (Alex Oberhofer, 2020) — SDL2, геймпад, rumble
-      └─→ RP2040-GNUBoy — микроконтроллер, flash-загрузка, I2S-звук (MAX98357A)
+      └─→ RP2040-GNUBoy (Stanislav B.) — базовый порт на RP2040, flash-кэш
+          └─→ PicoGNUBoy-Ultra — I2S звук (MAX98357A), ШИМ-яркость, удобное меню, хоткеи
 ```
 
 Эмулятор рассчитан на **Waveshare 1.3inch LCD (240×240)**, но легко портируется на любые устройства на базе RP2040 (Pi Pico, Pimoroni PicoSystem и др.).
@@ -146,7 +154,7 @@ SD-карта ──→ Частичная загрузка во Flash (до 1.5
 
 ---
 
-## 🎮 Управление (RP2040 / Waveshare 1.3 LCD)
+## 🎮 Управление (PicoGNUBoy-Ultra / Waveshare 1.3 LCD)
 
 ### В игре
 
