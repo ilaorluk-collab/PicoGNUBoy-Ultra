@@ -1,0 +1,60 @@
+; ==============================================================================
+; audio_i2s.pio
+; I2S Audio Transmitter for Raspberry Pi Pico (RP2040)
+; Generates standard Philips I2S format (16-bit stereo/mono, 32 bits per frame)
+; ==============================================================================
+
+.program audio_i2s
+.side_set 2
+
+; Side-set bit 0: BCLK (Bit Clock)
+; Side-set bit 1: LRCLK / LRC (Word Select / Left-Right Clock)
+
+bitloop1:
+    out pins, 1       side 0b10    ; BCLK = 0, LRCLK = 1
+    jmp x-- bitloop1  side 0b11    ; BCLK = 1, LRCLK = 1
+    out pins, 1       side 0b00    ; BCLK = 0, LRCLK = 0
+    set x, 14         side 0b01    ; BCLK = 1, LRCLK = 0
+bitloop0:
+    out pins, 1       side 0b00    ; BCLK = 0, LRCLK = 0
+    jmp x-- bitloop0  side 0b01    ; BCLK = 1, LRCLK = 0
+    out pins, 1       side 0b10    ; BCLK = 0, LRCLK = 1
+public entry_point:
+    set x, 14         side 0b11    ; BCLK = 1, LRCLK = 1
+
+% c-sdk {
+#include "hardware/clocks.h"
+#include "hardware/gpio.h"
+
+static inline void audio_i2s_program_init(PIO pio, uint sm, uint offset, uint data_pin, uint clock_pin_base) {
+    pio_gpio_init(pio, data_pin);
+    pio_gpio_init(pio, clock_pin_base);       // BCLK
+    pio_gpio_init(pio, clock_pin_base + 1);   // LRCLK (LRC)
+
+    pio_sm_config sm_config = audio_i2s_program_get_default_config(offset);
+
+    // Configure OUT pin (DIN)
+    sm_config_set_out_pins(&sm_config, data_pin, 1);
+
+    // Configure SIDE-SET pins (BCLK = base, LRCLK = base + 1)
+    sm_config_set_sideset_pins(&sm_config, clock_pin_base);
+
+    // Shift MSB first (false), Autopull enabled (true), Threshold 32 bits
+    sm_config_set_out_shift(&sm_config, false, true, 32);
+
+    // Set FIFO to TX only (8 words deep)
+    sm_config_set_fifo_join(&sm_config, PIO_FIFO_JOIN_TX);
+
+    // Set pin directions to output
+    pio_sm_set_consecutive_pindirs(pio, sm, data_pin, 1, true);
+    pio_sm_set_consecutive_pindirs(pio, sm, clock_pin_base, 2, true);
+
+    pio_sm_init(pio, sm, offset, &sm_config);
+}
+
+static inline void audio_i2s_set_sample_rate(PIO pio, uint sm, uint32_t sample_rate) {
+    // 32 bits per frame * 2 PIO cycles per bit = 64 PIO cycles per audio sample
+    float div = (float)clock_get_hz(clk_sys) / (float)(sample_rate * 64);
+    pio_sm_set_clkdiv(pio, sm, div);
+}
+%}

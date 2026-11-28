@@ -22,37 +22,11 @@
 void sdlog_write(const char *line);
 extern volatile uint32_t g_sound_mix_us;
 extern volatile uint32_t g_sound_mix_calls;
-#define L_BTN 18
-#define R_BTN 1
-#define START_BTN 27
+#define SELECT_BTN 26
+#define START_BTN  27
+
 static int check_menu_return() {
-	return (!gpio_get(L_BTN) && !gpio_get(R_BTN));
-}
-extern uint8_t get_brightness(void);
-extern void set_brightness_global(uint8_t brightness);
-static void handle_brightness() {
-	static int btn_pressed = 0;
-	int start = !gpio_get(START_BTN);
-	int l = !gpio_get(L_BTN);
-	int r = !gpio_get(R_BTN);
-	
-	if (start && l && !btn_pressed) {
-		uint8_t b = get_brightness();
-		if (b > 25) b -= 25;
-		else b = 0;
-		set_brightness_global(b);
-		btn_pressed = 1;
-	}
-	else if (start && r && !btn_pressed) {
-		uint8_t b = get_brightness();
-		if (b < 230) b += 25;
-		else b = 255;
-		set_brightness_global(b);
-		btn_pressed = 1;
-	}
-	else if (!start || (!l && !r)) {
-		btn_pressed = 0;
-	}
+	return (!gpio_get(SELECT_BTN) && !gpio_get(START_BTN));
 }
 #else
 static int check_menu_return() { return 0; }
@@ -185,7 +159,6 @@ void emu_run()
 			while(check_menu_return()) sleep_ms(10);
 			return;
 		}
-		handle_brightness();
 		#endif
 
 		vid_begin();

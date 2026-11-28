@@ -26,6 +26,7 @@ target_sources(PicoRail INTERFACE
 )
 
 pico_generate_pio_header(PicoRail ${CMAKE_CURRENT_LIST_DIR}/st7789.pio)
+pico_generate_pio_header(PicoRail ${CMAKE_CURRENT_LIST_DIR}/audio_i2s.pio)
 
 target_link_libraries(PicoRail INTERFACE hardware_dma hardware_pio hardware_pwm hardware_spi pico_stdlib)
 # target_link_libraries(PicoRail INTERFACE hardware_dma hardware_pio hardware_pwm hardware_spi pico_stdlib pico_unique_id tinyusb_device)

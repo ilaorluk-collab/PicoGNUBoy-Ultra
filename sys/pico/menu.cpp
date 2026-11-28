@@ -24,10 +24,16 @@ static uint16_t* g_fb = nullptr;
 static uint8_t current_brightness = 255;
 static int     current_palette    = 0;
 static int     current_volume     = 100;
+static int     s_bright_pct       = 100;
 
 static void set_brightness(uint8_t brightness) {
     current_brightness = brightness;
-    gpio_put(7, brightness > 0 ? 1 : 0);
+    gpio_set_function(7, GPIO_FUNC_PWM);
+    uint slice = pwm_gpio_to_slice_num(7);
+    pwm_set_wrap(slice, 65535);
+    pwm_set_enabled(slice, true);
+    uint32_t level = (uint32_t)brightness * 65535 / 255;
+    pwm_set_gpio_level(7, level);
 }
 extern "C" uint8_t get_brightness()                 { return current_brightness; }
 extern "C" void    set_brightness_global(uint8_t b) { set_brightness(b); }
@@ -63,21 +69,22 @@ static void draw_char(int x, int y, char c, uint16_t color) {
         {0x18,0x18,0x18,0x18,0x18,0x00,0x18,0x00}, // '!' [1]
         {0x6C,0x6C,0x24,0x00,0x00,0x00,0x00,0x00}, // '"' [2]
         {0x24,0x7E,0x24,0x24,0x7E,0x24,0x00,0x00}, // '#' [3]
-        {0x3C,0x42,0x46,0x5A,0x62,0x42,0x3C,0x00}, // '0' [4]
-        {0x18,0x38,0x18,0x18,0x18,0x18,0x7E,0x00}, // '1' [5]
-        {0x3C,0x42,0x42,0x3C,0x42,0x42,0x3C,0x00}, // '2' [6]
-        {0x3C,0x42,0x42,0x3E,0x02,0x04,0x38,0x00}, // '3' [7]
-        {0x42,0x42,0x42,0x7E,0x42,0x42,0x42,0x00}, // '4' [8]
-        {0x7E,0x40,0x40,0x7C,0x40,0x40,0x7E,0x00}, // '5' [9]
-        {0x7E,0x40,0x40,0x7C,0x40,0x40,0x40,0x00}, // '6' [10]
-        {0x3C,0x42,0x40,0x4E,0x42,0x42,0x3C,0x00}, // '7' [11]
-        {0x3C,0x42,0x40,0x40,0x40,0x42,0x3C,0x00}, // '8' [12]
-        {0x00,0x00,0x00,0x00,0x00,0x18,0x18,0x00}, // ':' [13]
-        {0x00,0x00,0x00,0x7E,0x00,0x00,0x00,0x00}, // '-' [14]
-        {0x00,0x00,0x00,0x00,0x00,0x00,0x18,0x00}, // '.' [15]
-        {0x02,0x04,0x08,0x10,0x20,0x40,0x00,0x00}, // '/' [16]
-        {0x04,0x08,0x10,0x20,0x10,0x08,0x04,0x00}, // '<' [17]
-        {0x20,0x10,0x08,0x04,0x08,0x10,0x20,0x00}, // '>' [18]
+        {0x3C,0x42,0x46,0x4A,0x52,0x62,0x3C,0x00}, // '0' [4]
+        {0x18,0x28,0x08,0x08,0x08,0x08,0x3E,0x00}, // '1' [5]
+        {0x3C,0x42,0x02,0x0C,0x30,0x40,0x7E,0x00}, // '2' [6]
+        {0x3C,0x42,0x02,0x1C,0x02,0x42,0x3C,0x00}, // '3' [7]
+        {0x08,0x18,0x28,0x48,0x7E,0x08,0x08,0x00}, // '4' [8]
+        {0x7E,0x40,0x7C,0x02,0x02,0x42,0x3C,0x00}, // '5' [9]
+        {0x3C,0x40,0x7C,0x42,0x42,0x42,0x3C,0x00}, // '6' [10]
+        {0x7E,0x02,0x04,0x08,0x10,0x20,0x20,0x00}, // '7' [11]
+        {0x3C,0x42,0x42,0x3C,0x42,0x42,0x3C,0x00}, // '8' [12]
+        {0x3C,0x42,0x42,0x3E,0x02,0x04,0x38,0x00}, // '9' [13]
+        {0x00,0x00,0x00,0x00,0x00,0x18,0x18,0x00}, // ':' [14]
+        {0x00,0x00,0x00,0x7E,0x00,0x00,0x00,0x00}, // '-' [15]
+        {0x00,0x00,0x00,0x00,0x00,0x00,0x18,0x00}, // '.' [16]
+        {0x02,0x04,0x08,0x10,0x20,0x40,0x00,0x00}, // '/' [17]
+        {0x04,0x08,0x10,0x20,0x10,0x08,0x04,0x00}, // '<' [18]
+        {0x20,0x10,0x08,0x04,0x08,0x10,0x20,0x00}, // '>' [19]
     };
     static const uint8_t letters[][8] = {
         {0x3C,0x42,0x42,0x7E,0x42,0x42,0x42,0x00}, // A
@@ -116,12 +123,12 @@ static void draw_char(int x, int y, char c, uint16_t color) {
     else if (c >= '0' && c <= '9') data = font[c - '0' + 4];
     else if (c == ' ')  return;
     else if (c == '!')  data = font[1];
-    else if (c == ':')  data = font[13];
-    else if (c == '-')  data = font[14];
-    else if (c == '.')  data = font[15];
-    else if (c == '/')  data = font[16];
-    else if (c == '<')  data = font[17];
-    else if (c == '>')  data = font[18];
+    else if (c == ':')  data = font[14];
+    else if (c == '-')  data = font[15];
+    else if (c == '.')  data = font[16];
+    else if (c == '/')  data = font[17];
+    else if (c == '<')  data = font[18];
+    else if (c == '>')  data = font[19];
 
     if (!data) return;
     for (int r = 0; r < 8; r++) {
@@ -195,14 +202,13 @@ static void scroll_adjust(int sel, int& scroll, int count) {
 extern "C" void run_game_menu() {
     enum ButtonIO {
         UP=16, DOWN=14, LEFT=13, RIGHT=17,
-        A=3, B=6, X=2, Y=4,
-        L=18, R=1, SELECT=26, START=27
+        A=3, B=6, X=28, Y=4,
+        L=18, R=5, SELECT=26, START=27
     };
     const int btn_pins[] = {UP,DOWN,LEFT,RIGHT,A,B,X,Y,L,R,SELECT,START};
     for (int p : btn_pins) { gpio_init(p); gpio_set_dir(p, GPIO_IN); gpio_pull_up(p); }
 
-    gpio_init(7); gpio_set_dir(7, GPIO_OUT); gpio_put(7, 1);
-    current_brightness = 255;
+    set_brightness(current_brightness);
 
     st7789::frame_buffer = menu_fb_storage;
     g_fb = menu_fb_storage;
@@ -227,11 +233,11 @@ extern "C" void run_game_menu() {
     apply_palette(current_palette);
 
     /* main menu items */
-    static const char* main_items[] = { "SD ROMS", "DEVICE ROMS", "THEMES" };
-    const int NUM_MAIN = 3;
+    static const char* main_items[] = { "SD ROMS", "DEVICE ROMS", "THEMES", "BRIGHTNESS" };
+    const int NUM_MAIN = 4;
 
     /* state – reset to top on each menu entry */
-    int mode       = 0;   /* 0=main  1=sd list  2=device list  3=themes */
+    int mode       = 0;   /* 0=main  1=sd list  2=device list  3=themes  4=brightness */
     int main_sel   = 0;
     int sd_sel     = 0,  sd_scroll  = 0;
     int dev_sel    = 0,  dev_scroll = 0;
@@ -250,9 +256,9 @@ extern "C" void run_game_menu() {
             fill_rect(20, 28, 200, 1, palettes[current_palette][3]);
 
             for (int i = 0; i < NUM_MAIN; i++) {
-                int y = 80 + i * 52;
+                int y = 56 + i * 44;
                 if (i == main_sel) {
-                    fill_rect(20, y - 10, 200, 28, palettes[current_palette][2]);
+                    fill_rect(20, y - 8, 200, 26, palettes[current_palette][2]);
                     draw_text_centered(y, main_items[i], palettes[current_palette][0]);
                 } else {
                     draw_text_centered(y, main_items[i], palettes[current_palette][1]);
@@ -279,7 +285,7 @@ extern "C" void run_game_menu() {
             draw_list((const char**)dev_names, NUM_DEV, dev_sel, dev_scroll);
             draw_text_centered(226, "A-START  B-BACK", palettes[current_palette][3]);
 
-        } else {
+        } else if (mode == 3) {
             /* ── THEMES ── */
             draw_text_centered(12, "THEMES", palettes[current_palette][2]);
             fill_rect(20, 28, 200, 1, palettes[current_palette][3]);
@@ -295,7 +301,36 @@ extern "C" void run_game_menu() {
             for (int p = 0; p < 4; p++)
                 fill_rect(x0 + p*(sw + gap), 95, sw, sw, palettes[current_palette][p]);
 
-            draw_text_centered(150, "L-R TO CHANGE", palettes[current_palette][1]);
+            draw_text_centered(150, "LEFT-RIGHT TO CHANGE", palettes[current_palette][1]);
+            draw_text_centered(168, "B-BACK", palettes[current_palette][1]);
+
+        } else if (mode == 4) {
+            /* ── BRIGHTNESS ── */
+            draw_text_centered(12, "BRIGHTNESS", palettes[current_palette][2]);
+            fill_rect(20, 28, 200, 1, palettes[current_palette][3]);
+
+            /* Value text: <  100  > or <  80  > */
+            char pct_str[16];
+            snprintf(pct_str, sizeof(pct_str), "%d", s_bright_pct);
+
+            draw_char(60, 65, '<', palettes[current_palette][1]);
+            draw_text_centered(65, pct_str, palettes[current_palette][2]);
+            draw_char(172, 65, '>', palettes[current_palette][1]);
+
+            /* Progress bar border */
+            int bar_x = 30, bar_y = 100, bar_w = 180, bar_h = 16;
+            fill_rect(bar_x - 1, bar_y - 1, bar_w + 2, 1, palettes[current_palette][1]);
+            fill_rect(bar_x - 1, bar_y + bar_h, bar_w + 2, 1, palettes[current_palette][1]);
+            fill_rect(bar_x - 1, bar_y - 1, 1, bar_h + 2, palettes[current_palette][1]);
+            fill_rect(bar_x + bar_w, bar_y - 1, 1, bar_h + 2, palettes[current_palette][1]);
+
+            /* Progress bar fill */
+            int fill_w = (bar_w * s_bright_pct) / 100;
+            if (fill_w > 0) {
+                fill_rect(bar_x, bar_y, fill_w, bar_h, palettes[current_palette][2]);
+            }
+
+            draw_text_centered(150, "LEFT-RIGHT TO CHANGE", palettes[current_palette][1]);
             draw_text_centered(168, "B-BACK", palettes[current_palette][1]);
         }
 
@@ -371,23 +406,43 @@ extern "C" void run_game_menu() {
                     break;
                 }
 
-            } else {
+            } else if (mode == 3) {
                 /* ── themes navigation ── */
-                if (!gpio_get(L)) {
+                if (!gpio_get(LEFT)) {
                     current_palette = (current_palette - 1 + 4) % 4;
                     apply_palette(current_palette);
-                    while (!gpio_get(L))    sleep_ms(10);
+                    while (!gpio_get(LEFT)) sleep_ms(10);
                     break;
                 }
-                if (!gpio_get(R)) {
+                if (!gpio_get(RIGHT)) {
                     current_palette = (current_palette + 1) % 4;
                     apply_palette(current_palette);
-                    while (!gpio_get(R))    sleep_ms(10);
+                    while (!gpio_get(RIGHT)) sleep_ms(10);
                     break;
                 }
                 if (!gpio_get(B)) {
                     mode = 0;
                     while (!gpio_get(B))    sleep_ms(10);
+                    break;
+                }
+
+            } else if (mode == 4) {
+                /* ── brightness navigation ── */
+                if (!gpio_get(LEFT)) {
+                    if (s_bright_pct > 10) s_bright_pct -= 10;
+                    set_brightness((uint8_t)(s_bright_pct * 255 / 100));
+                    while (!gpio_get(LEFT)) sleep_ms(10);
+                    break;
+                }
+                if (!gpio_get(RIGHT)) {
+                    if (s_bright_pct < 100) s_bright_pct += 10;
+                    set_brightness((uint8_t)(s_bright_pct * 255 / 100));
+                    while (!gpio_get(RIGHT)) sleep_ms(10);
+                    break;
+                }
+                if (!gpio_get(B)) {
+                    mode = 0;
+                    while (!gpio_get(B)) sleep_ms(10);
                     break;
                 }
             }
