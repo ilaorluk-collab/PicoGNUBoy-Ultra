@@ -93,11 +93,6 @@ SD-карта ──→ Частичная загрузка во Flash (до 1.5
 ---
 
 ## 📸 Фотографии и скриншоты
-
-<div align="center">
-  <img src="./docs/img/Petris_on_Pico.jpg" alt="Petris на Pico" width="360">
-</div>
-
 <div align="center">
   <table>
     <tr>
